@@ -87,4 +87,13 @@ class NotificationReaderTest extends TestCase
         $this->assertSame('T1', $this->reader()->read($post, '', [])->tid);
         $this->assertNotEmpty(Security::getSignature($post, 'card-key'));
     }
+
+    public function testPlaceholderKeysNeverSign()
+    {
+        $this->expectException(\EasyTransac\Commerce\Notification\InvalidNotification::class);
+        $post = ['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'captured', 'Amount' => '12.34'];
+        ksort($post);
+        $post['Signature'] = \EasyTransac\Core\Security::getSignature($post, '0');
+        (new NotificationReader(['card' => '0', 'sepa' => '']))->read($post, '', []);
+    }
 }

@@ -72,7 +72,7 @@ class StateMachineTest extends TestCase
 
     public function lateStatuses(): array
     {
-        return [['pending'], ['failed'], ['authorized'], ['captured']];
+        return [['pending'], ['authorized'], ['captured']];
     }
 
     public function testSecondSuccessfulPaymentIsHeldForReview()
@@ -173,5 +173,17 @@ class StateMachineTest extends TestCase
 
         $this->assertSame(Decision::RECORD_REFUND, $decision->action);
         $this->assertSame(1000, $decision->amountCents);
+    }
+
+    public function testFailureOfThePaymentThatSettledTheOrderIsHeldForReview()
+    {
+        $d = $this->decide($this->order(OrderState::PAID, 'T1'), ['Status' => 'failed']);
+        $this->assertSame(Decision::REVIEW, $d->action);
+    }
+
+    public function testLateFailureOfAnOlderAttemptIsIgnored()
+    {
+        $d = $this->decide($this->order(OrderState::AWAITING, 'T2'), ['Status' => 'failed']);
+        $this->assertSame(Decision::NOTHING, $d->action);
     }
 }

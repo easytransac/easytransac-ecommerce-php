@@ -17,14 +17,15 @@ final class NotificationReader
     private $keys;
 
     /**
-     * @param array<string, string|null> $keys Configured API keys by name ("card", "sepa", "paybybank"); empty ones are ignored
+     * @param array<string, string|null> $keys Configured API keys by name ("card", "sepa", "paybybank"); empty or malformed ones are ignored
      */
     public function __construct(array $keys)
     {
         $this->keys = array_filter(array_map(static function ($key) {
             return trim((string) $key);
         }, $keys), static function ($key) {
-            return $key !== '';
+            // A placeholder left in a setting ("0", "test") must never become a signing key.
+            return (bool) preg_match('/^[A-Za-z0-9_\-]{8,128}$/', $key);
         });
     }
 

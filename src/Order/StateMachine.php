@@ -93,10 +93,14 @@ final class StateMachine
 
                 return new Decision(Decision::MARK_PENDING, 'Payment ' . $event->status, $this->key($event), null, $event->tid);
             case 'failed':
+                if ($settled && $sameTid) {
+                    // A SEPA debit rejected after collection.
+                    return new Decision(Decision::REVIEW, 'Payment reversed after it was settled', $this->key($event), $event->amountCents, $event->tid);
+                }
                 if ($settled || !in_array($order->state, [OrderState::AWAITING, OrderState::PENDING], true)) {
                     return $this->nothing('failure ignored in state ' . $order->state, $event);
                 }
-                if ($order->state === OrderState::PENDING && $order->paymentTid !== null && !$sameTid) {
+                if ($order->paymentTid !== null && !$sameTid) {
                     return $this->nothing('failure of an older attempt', $event);
                 }
 
