@@ -1,5 +1,6 @@
 {
     "name": "easytransac/commerce-core",
+    "version": "1.0.0",
     "description": "Platform-agnostic payment logic shared by the EasyTransac e-commerce modules",
     "type": "library",
     "license": "MIT",
