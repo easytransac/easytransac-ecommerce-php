@@ -71,7 +71,7 @@ class Gateway
     /**
      * Payment with a saved card. The result may ask for 3DS: redirect to "3DSecureUrl" when present.
      */
-    public function oneClick(PaymentRequest $request, string $alias): ApiResult
+    public function oneClick(PaymentRequest $request, string $alias, string $cvv = ''): ApiResult
     {
         $transaction = (new Entities\OneClickTransaction())
             ->setAlias($alias)
@@ -82,6 +82,9 @@ class Gateway
             ->setOrderId($request->orderReference)
             ->setAmount($request->amountCents)
             ->setLanguage($request->language);
+        if ($cvv !== '') {
+            $transaction->setCardCVV($cvv);
+        }
         if ($request->description) {
             $transaction->setDescription($request->description);
         }

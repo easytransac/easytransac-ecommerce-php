@@ -124,7 +124,7 @@ class GatewayTest extends TestCase
         $request = $this->request();
         $request->clientId = 'C9';
 
-        $result = (new Gateway(self::KEY, new Settings()))->oneClick($request, 'ALIAS1');
+        $result = (new Gateway(self::KEY, new Settings()))->oneClick($request, 'ALIAS1', '123');
         $sent = $this->sent($calls);
 
         $this->assertSame('https://3ds.test', $result->get('3DSecureUrl'));
@@ -132,6 +132,7 @@ class GatewayTest extends TestCase
         $this->assertSame('C9', $sent['ClientId']);
         $this->assertSame('12345', (string) $sent['Amount']);
         $this->assertSame('POST', $sent['ReturnMethod']);
+        $this->assertSame('123', (string) $sent['CardCVV']);
     }
 
     public function testApiRefusalIsNotATransportError()
