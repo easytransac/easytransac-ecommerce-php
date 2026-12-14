@@ -165,6 +165,18 @@ class GatewayTest extends TestCase
         $this->assertNull((new Gateway(self::KEY, new Settings()))->status('T1'));
     }
 
+    public function testStatusOfRequest()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([Fixtures::apiResponse(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'captured', 'Amount' => '1.00'], self::KEY)], $calls);
+
+        $event = (new Gateway(self::KEY, new Settings()))->statusOfRequest('R1');
+
+        $this->assertSame('captured', $event->status);
+        $this->assertSame('R1', $calls[0]['args']['RequestId']);
+        $this->assertArrayNotHasKey('Tid', $calls[0]['args']);
+    }
+
     public function testNoKeyNoCall()
     {
         $calls = [];

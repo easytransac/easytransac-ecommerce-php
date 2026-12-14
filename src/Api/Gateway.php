@@ -98,7 +98,20 @@ class Gateway
      */
     public function status(string $tid): ?Event
     {
-        $result = $this->execute(new Requests\PaymentStatus(), (new Entities\PaymentStatus())->setTid($tid));
+        return $this->readStatus((new Entities\PaymentStatus())->setTid($tid));
+    }
+
+    /**
+     * Last transaction of a payment page or Drop-in session.
+     */
+    public function statusOfRequest(string $requestId): ?Event
+    {
+        return $this->readStatus((new Entities\PaymentStatus())->setRequestId($requestId));
+    }
+
+    private function readStatus(Entities\PaymentStatus $query): ?Event
+    {
+        $result = $this->execute(new Requests\PaymentStatus(), $query);
 
         return $result->success && $result->get('Tid') ? Event::fromArray($result->data) : null;
     }
