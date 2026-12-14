@@ -176,6 +176,9 @@ class Gateway
             ->setRequestTimeout($this->settings->timeout)
             ->setCaBundle($this->settings->caBundle)
             ->setDebug(false);
+        if ($this->settings->apiUrl) {
+            Services::getInstance()->setUrl(rtrim($this->settings->apiUrl, '/'));
+        }
     }
 
     protected function execute(Requests\Request $request, Entities\Entity $entity): ApiResult
