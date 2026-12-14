@@ -20,8 +20,9 @@ final class OrderView
     /** @var int Total already refunded, in cents */
     public $refundedCents = 0;
 
-    public function __construct(string $reference, string $state, int $expectedChargeCents, string $currency, ?string $paymentTid = null)
+    public function __construct(string $reference, string $state, int $expectedChargeCents, string $currency, ?string $paymentTid = null, int $refundedCents = 0)
     {
+        $this->refundedCents = $refundedCents;
         $this->reference = $reference;
         $this->state = $state;
         $this->expectedChargeCents = $expectedChargeCents;

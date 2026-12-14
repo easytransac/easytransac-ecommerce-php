@@ -164,4 +164,14 @@ class StateMachineTest extends TestCase
         $b = $this->decide($this->order(OrderState::PENDING, 'T1'), ['Status' => 'captured']);
         $this->assertNotSame($a->idempotencyKey, $b->idempotencyKey);
     }
+
+    public function testRefundedTotalGivenToTheConstructorIsCountedOnce()
+    {
+        $order = new OrderView('42', OrderState::PAID, 1234, 'EUR', 'T1', 234);
+        $event = Event::fromArray(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'refunded', 'Amount' => '12.34', 'AmountRefund' => '12.34', 'Currency' => 'EUR']);
+        $decision = (new StateMachine())->decide($order, $event);
+
+        $this->assertSame(Decision::RECORD_REFUND, $decision->action);
+        $this->assertSame(1000, $decision->amountCents);
+    }
 }
