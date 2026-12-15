@@ -1,8 +1,16 @@
 {
-    "name": "easytransac/commerce-core",
-    "version": "1.0.0",
-    "description": "Platform-agnostic payment logic shared by the EasyTransac e-commerce modules",
+    "name": "easytransac/ecommerce-php",
+    "description": "Payment logic shared by the EasyTransac e-commerce modules (WooCommerce, PrestaShop, OpenCart): signed notifications, order state machine, payment pages, refunds",
     "type": "library",
+    "keywords": [
+        "easytransac",
+        "payment",
+        "e-commerce",
+        "woocommerce",
+        "prestashop",
+        "opencart"
+    ],
+    "homepage": "https://github.com/easytransac/easytransac-ecommerce-php",
     "license": "MIT",
     "require": {
         "php": ">=7.4",
