@@ -49,6 +49,12 @@ class StateMachineTest extends TestCase
         $this->assertSame(Decision::REVIEW, $d->action);
     }
 
+    public function testMissingCurrencyIsHeldForReview()
+    {
+        $d = (new StateMachine())->decide($this->order(OrderState::AWAITING), Event::fromArray(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'captured', 'Amount' => '12.34']));
+        $this->assertSame(Decision::REVIEW, $d->action);
+    }
+
     public function testOtherCurrencyIsHeldForReview()
     {
         $d = $this->decide($this->order(OrderState::AWAITING), ['Status' => 'captured', 'Currency' => 'USD']);

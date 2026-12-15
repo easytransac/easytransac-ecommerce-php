@@ -284,6 +284,17 @@ class GatewayTest extends TestCase
         }
     }
 
+    public function testRefundWithoutAmountInTheAnswerUsesTheShopFigure()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([
+            Fixtures::apiResponse(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'captured'], self::KEY),
+            Fixtures::apiResponse(['Tid' => 'T1', 'Status' => 'refunded'], self::KEY),
+        ], $calls);
+
+        $this->assertTrue((new RefundService(new Gateway(self::KEY, new Settings())))->refund('T1', 1234, 1234, 0)->success);
+    }
+
     public function testRefundIsRefusedWhenTheTransactionCannotBeRead()
     {
         $calls = [];

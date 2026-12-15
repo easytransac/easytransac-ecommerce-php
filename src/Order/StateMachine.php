@@ -118,10 +118,11 @@ final class StateMachine
 
     private function capture(OrderView $order, Event $event): Decision
     {
-        if ($event->currency !== null && $event->currency !== $order->currency) {
+        // The API always gives the currency of the account that took the payment.
+        if ($event->currency !== $order->currency) {
             return new Decision(
                 Decision::REVIEW,
-                'Paid in ' . $event->currency . ' but the order is in ' . $order->currency,
+                'Paid in ' . ($event->currency ?? '?') . ' but the order is in ' . $order->currency,
                 $this->key($event),
                 $event->amountCents,
                 $event->tid
