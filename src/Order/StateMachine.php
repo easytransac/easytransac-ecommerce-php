@@ -70,7 +70,8 @@ final class StateMachine
 
                 return $this->capture($order, $event);
             case 'refunded':
-                if (!$settled || $event->refundCents === null) {
+                // Also on an order cancelled or in error since its payment: the money went back all the same.
+                if ((!$settled && !$sameTid) || $event->refundCents === null) {
                     return $this->nothing('refund status without a settled order', $event);
                 }
                 $delta = $event->refundCents - $order->refundedCents;
