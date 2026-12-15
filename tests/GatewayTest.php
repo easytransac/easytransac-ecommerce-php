@@ -84,6 +84,55 @@ class GatewayTest extends TestCase
         $this->assertArrayNotHasKey('DownPayment', $sent);
     }
 
+    public function testUnknownClientIdIsDroppedOnce()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([
+            json_encode(['Code' => 179, 'Error' => 'Invalid parameter ClientId']),
+            Fixtures::apiResponse(['PageUrl' => 'https://pay.test/p/2'], self::KEY),
+        ], $calls);
+        $request = $this->request();
+        $request->clientId = 'SANDBOX1';
+
+        $result = (new Gateway(self::KEY, new Settings()))->createPaymentPage($request);
+
+        $this->assertTrue($result->success);
+        $this->assertCount(2, $calls);
+        $this->assertSame('SANDBOX1', $calls[0]['args']['ClientId']);
+        $this->assertArrayNotHasKey('ClientId', $calls[1]['args']);
+        $this->assertSame('SANDBOX1', $request->clientId);
+    }
+
+    public function testOtherErrorsAreNotRetried()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([json_encode(['Code' => 183, 'Error' => 'Invalid parameter ReturnUrl'])], $calls);
+        $request = $this->request();
+        $request->clientId = 'C9';
+
+        $result = (new Gateway(self::KEY, new Settings()))->createPaymentPage($request);
+
+        $this->assertFalse($result->success);
+        $this->assertSame('183', (string) $result->errorCode);
+        $this->assertCount(1, $calls);
+    }
+
+    public function testUnknownClientIdInDropinSession()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([
+            json_encode(['Code' => 179, 'Error' => 'Invalid parameter ClientId']),
+            Fixtures::apiResponse(['Token' => 'T'], self::KEY),
+        ], $calls);
+        $request = $this->request();
+        $request->clientId = 'SANDBOX1';
+
+        $result = (new Gateway(self::KEY, new Settings()))->createDropinSession($request, ['card']);
+
+        $this->assertTrue($result->success);
+        $this->assertArrayNotHasKey('ClientId', $calls[1]['args']);
+    }
+
     public function testSepaNeverSavesACard()
     {
         $calls = [];

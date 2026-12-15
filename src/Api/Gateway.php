@@ -16,6 +16,8 @@ use EasyTransac\Responses\StandardResponse;
  */
 class Gateway
 {
+    private const UNKNOWN_CLIENT = '179';
+
     /** @var string */
     private $apiKey;
     /** @var Settings */
@@ -37,6 +39,13 @@ class Gateway
      */
     public function createPaymentPage(PaymentRequest $request): ApiResult
     {
+        return $this->knownClientOnly($request, function (PaymentRequest $request): ApiResult {
+            return $this->sendPaymentPage($request);
+        });
+    }
+
+    private function sendPaymentPage(PaymentRequest $request): ApiResult
+    {
         $page = (new Entities\PaymentPageTransaction())
             ->setOperationType($request->operationType)
             ->setSaveCard($request->saveCard && $request->operationType === PaymentRequest::CARD ? 'yes' : 'no')
@@ -57,6 +66,16 @@ class Gateway
      * @param string[] $providers card, applepay, googlepay
      */
     public function createDropinSession(PaymentRequest $request, array $providers): ApiResult
+    {
+        return $this->knownClientOnly($request, function (PaymentRequest $request) use ($providers): ApiResult {
+            return $this->sendDropinSession($request, $providers);
+        });
+    }
+
+    /**
+     * @param string[] $providers
+     */
+    private function sendDropinSession(PaymentRequest $request, array $providers): ApiResult
     {
         $session = (new Entities\DropinSessionTransaction())->setProviders(implode(',', $providers));
         $this->fill($session, $request);
@@ -179,6 +198,24 @@ class Gateway
         if ($this->settings->apiUrl) {
             Services::getInstance()->setUrl(rtrim($this->settings->apiUrl, '/'));
         }
+    }
+
+    /**
+     * A ClientId kept from another environment (sandbox then live) or account is refused with code 179:
+     * the page is asked again without it, nothing is charged at this step.
+     *
+     * @param callable(PaymentRequest): ApiResult $send
+     */
+    private function knownClientOnly(PaymentRequest $request, callable $send): ApiResult
+    {
+        $result = $send($request);
+        if ($result->success || (string) $result->errorCode !== self::UNKNOWN_CLIENT || (string) $request->clientId === '') {
+            return $result;
+        }
+        $retry = clone $request;
+        $retry->clientId = null;
+
+        return $send($retry);
     }
 
     protected function execute(Requests\Request $request, Entities\Entity $entity): ApiResult
