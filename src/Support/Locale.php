@@ -78,11 +78,11 @@ final class Locale
         }
         $iso3 = self::country($country);
         $code = $iso3 !== null ? (self::CALLING_CODES[(string) array_search($iso3, self::COUNTRIES, true)] ?? null) : null;
-        $international = $raw[0] === '+' || strpos($digits, '00') === 0;
-        if (!$international) {
+        $plus = (bool) preg_match('/^\D*\+/', $raw);
+        if (!$plus && strpos($digits, '00') !== 0) {
             return [$digits, $code];
         }
-        $digits = $raw[0] === '+' ? $digits : substr($digits, 2);
+        $digits = $plus ? $digits : substr($digits, 2);
         if ($code !== null && strpos($digits, $code) === 0 && strlen($digits) > strlen($code) + 5) {
             return [substr($digits, strlen($code)), $code];
         }

@@ -23,18 +23,23 @@ final class EventProcessor
     }
 
     /**
-     * @param Gateway|null $gateway Used to re-read the transaction when the event does not carry its full state
-     *                              (refund notifications only report the last refund)
-     * @throws RuntimeException When the order is locked by another request: answer with an error so that
-     *                          the notification is sent again
+     * @param Gateway|null $gateway Re-reads the transaction of a version 1 notification, whose content can't be
+     *                              trusted, and of a refund notification, which only reports the last refund
+     * @throws RuntimeException When the order is locked by another request or the transaction can't be read:
+     *                          answer with an error so that the notification is sent again
      */
     public function process(Event $event, ?Gateway $gateway = null): Decision
     {
-        if ($event->type === Event::REFUND && $gateway !== null && $event->tid !== '') {
-            $current = $gateway->status($event->tid);
-            if ($current !== null) {
-                $event = $current;
+        if ($event->needsConfirmation || $event->type === Event::REFUND) {
+            if ($event->tid === '') {
+                return new Decision(Decision::NOTHING, 'notification without transaction', ':' . $event->status);
             }
+            $current = $gateway !== null ? $gateway->status($event->tid) : null;
+            if ($current === null) {
+                throw new RuntimeException('Transaction ' . $event->tid . ' could not be read from the API');
+            }
+            $current->keyName = $current->keyName ?? $event->keyName;
+            $event = $current;
         }
 
         if ($event->orderReference === '') {

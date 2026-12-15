@@ -64,7 +64,10 @@ final class NotificationReader
             }
 
             // The verified payload itself: entity serialization flattens nested blocks such as Client.
-            return Event::fromArray(is_array($data) ? $data : [], (string) $name);
+            $event = Event::fromArray(is_array($data) ? $data : [], (string) $name);
+            $event->needsConfirmation = $signature === '';
+
+            return $event;
         }
 
         throw new InvalidNotification('Signature does not match any configured API key');

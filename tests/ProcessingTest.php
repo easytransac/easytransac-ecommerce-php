@@ -74,6 +74,68 @@ class ProcessingTest extends TestCase
         $this->assertStringEndsWith('/payment/status', $calls[0]['url']);
     }
 
+    private function v1(array $fields): Event
+    {
+        return (new NotificationReader(['card' => self::KEY]))->read(Fixtures::signedPost($fields, self::KEY), '', []);
+    }
+
+    public function testV1NotificationIsConfirmedByTheApi()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([Fixtures::apiResponse(self::TX, self::KEY)], $calls);
+
+        $d = (new EventProcessor($this->store))->process($this->v1(self::TX), new Gateway(self::KEY, new Settings()));
+
+        $this->assertSame(Decision::MARK_PAID, $d->action);
+        $this->assertCount(1, $this->store->applied);
+        $this->assertStringEndsWith('/payment/status', $calls[0]['url']);
+    }
+
+    public function testV1NotificationOnlyCountsForTheOrderOfItsTransaction()
+    {
+        // Version 1 signatures do not cover field names: values of a genuine payload can be moved to other fields.
+        $calls = [];
+        Fixtures::fakeCaller([Fixtures::apiResponse(['OrderId' => '7', 'Amount' => '0.10'] + self::TX, self::KEY)], $calls);
+
+        $d = (new EventProcessor($this->store))->process($this->v1(self::TX), new Gateway(self::KEY, new Settings()));
+
+        $this->assertNotSame(Decision::MARK_PAID, $d->action);
+        $this->assertSame([], $this->store->applied);
+        $this->assertSame(OrderState::AWAITING, $this->store->orders['42']->state);
+    }
+
+    public function testV1NotificationAsksForARetryWhenTheApiCannotConfirmIt()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([json_encode(['Code' => 99, 'Error' => 'Unavailable'])], $calls);
+
+        try {
+            (new EventProcessor($this->store))->process($this->v1(self::TX), new Gateway(self::KEY, new Settings()));
+            $this->fail('A retry should be asked');
+        } catch (RuntimeException $e) {
+            $this->assertSame([], $this->store->applied);
+        }
+    }
+
+    public function testV1NotificationWithoutGatewayChangesNothing()
+    {
+        $this->expectException(RuntimeException::class);
+        (new EventProcessor($this->store))->process($this->v1(self::TX));
+    }
+
+    public function testRefundNotificationAsksForARetryWhenTheTotalCannotBeRead()
+    {
+        $order = $this->store->orders['42'];
+        $order->state = OrderState::PAID;
+        $order->paymentTid = 'T1';
+        $calls = [];
+        Fixtures::fakeCaller([json_encode(['Code' => 99, 'Error' => 'Unavailable'])], $calls);
+
+        $this->expectException(RuntimeException::class);
+        $refund = Event::fromArray(['NotificationType' => 'refund', 'Tid' => 'T1', 'OrderId' => '42', 'Status' => 'refunded', 'AmountRefund' => '3.00']);
+        (new EventProcessor($this->store))->process($refund, new Gateway(self::KEY, new Settings()));
+    }
+
     public function testForgedReturnChangesNothing()
     {
         $calls = [];

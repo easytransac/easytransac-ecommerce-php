@@ -17,6 +17,7 @@ class PhoneTest extends TestCase
             'national, unknown country' => ['0612345678', 'XX', ['0612345678', null]],
             'national, no country' => ['0612345678', null, ['0612345678', null]],
             'belgium iso3' => ['0470 12 34 56', 'BEL', ['0470123456', '32']],
+            'parenthesised prefix' => ['(+33) 6 12 34 56 78', 'FR', ['612345678', '33']],
             'empty' => ['', 'FR', [null, null]],
             'no digit' => ['n/a', 'FR', [null, null]],
         ];

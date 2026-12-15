@@ -45,6 +45,8 @@ final class Event
     public $requestId;
     /** @var string|null Key name ("card", "sepa"...) whose signature matched, for notifications */
     public $keyName;
+    /** @var bool Version 1 notification: its signature does not cover field names, only an API read can be trusted */
+    public $needsConfirmation = false;
     /** @var array */
     public $raw = [];
 

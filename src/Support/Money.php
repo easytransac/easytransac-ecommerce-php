@@ -28,11 +28,12 @@ final class Money
         }
 
         $value = str_replace([' ', ','], ['', '.'], trim((string) $amount));
-        if (!preg_match('/^(-?)(\d+)(?:\.(\d{1,2})\d*)?$/', $value, $m)) {
+        if (!preg_match('/^(-?)(\d+)(?:\.(\d{1,2})(\d*))?$/', $value, $m)) {
             throw new InvalidArgumentException('Invalid amount: ' . $value);
         }
 
-        $cents = (int) $m[2] * 100 + (int) str_pad($m[3] ?? '0', 2, '0');
+        // Rounded half up like floats: platforms store totals with up to 6 decimals.
+        $cents = (int) $m[2] * 100 + (int) str_pad($m[3] ?? '0', 2, '0') + ((int) (($m[4] ?? '')[0] ?? 0) >= 5 ? 1 : 0);
 
         return $m[1] === '-' ? -$cents : $cents;
     }
