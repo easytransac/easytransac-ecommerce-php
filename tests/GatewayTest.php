@@ -254,13 +254,51 @@ class GatewayTest extends TestCase
     public function testRefundBounds()
     {
         $calls = [];
-        Fixtures::fakeCaller([Fixtures::apiResponse(['Tid' => 'T1', 'Status' => 'refunded'], self::KEY)], $calls);
+        Fixtures::fakeCaller([
+            Fixtures::apiResponse(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'refunded', 'Amount' => '12.34', 'AmountRefund' => '7.34'], self::KEY),
+            Fixtures::apiResponse(['Tid' => 'T1', 'Status' => 'refunded'], self::KEY),
+            Fixtures::apiResponse(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'refunded', 'Amount' => '12.34', 'AmountRefund' => '12.34'], self::KEY),
+        ], $calls);
         $service = new RefundService(new Gateway(self::KEY, new Settings()));
 
         $this->assertTrue($service->refund('T1', 500, 1234, 734)->success);
-        $this->assertSame('500', (string) $calls[0]['args']['Amount']);
+        $this->assertStringEndsWith('/payment/status', $calls[0]['url']);
+        $this->assertSame('500', (string) $calls[1]['args']['Amount']);
 
         $this->expectException(InvalidArgumentException::class);
-        $service->refund('T1', 1, 1234, 1234);
+        $service->refund('T1', 1, 1234, 0);
+    }
+
+    public function testRefundIsCappedByWhatTheApiCharged()
+    {
+        // The shop expected 150.00 but the payment, held for review, was 80.00, of which 30.00 is already refunded.
+        $calls = [];
+        Fixtures::fakeCaller([Fixtures::apiResponse(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'captured', 'Amount' => '80.00', 'AmountRefund' => '30.00'], self::KEY)], $calls);
+
+        try {
+            (new RefundService(new Gateway(self::KEY, new Settings())))->refund('T1', 6000, 15000, 0);
+            $this->fail('Refund above the charged amount');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('50.00', $e->getMessage());
+            $this->assertCount(1, $calls);
+        }
+    }
+
+    public function testRefundIsRefusedWhenTheTransactionCannotBeRead()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([json_encode(['Code' => 99, 'Error' => 'Unavailable'])], $calls);
+
+        $this->expectException(InvalidArgumentException::class);
+        (new RefundService(new Gateway(self::KEY, new Settings())))->refund('T1', 100, 1234, 0);
+    }
+
+    public function testFailedTransactionIsNotRefunded()
+    {
+        $calls = [];
+        Fixtures::fakeCaller([Fixtures::apiResponse(['Tid' => 'T1', 'OrderId' => '42', 'Status' => 'failed', 'Amount' => '12.34'], self::KEY)], $calls);
+
+        $this->expectException(InvalidArgumentException::class);
+        (new RefundService(new Gateway(self::KEY, new Settings())))->refund('T1', 100, 1234, 0);
     }
 }
