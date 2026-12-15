@@ -293,6 +293,7 @@ class Gateway
     private function customerFields(PaymentRequest $request): array
     {
         $c = $request->customer;
+        [$phone, $callingCode] = Locale::phone($c->get('phone'), $c->get('country'));
         $fields = [
             'Email' => $c->get('email'),
             'Firstname' => $c->get('firstname'),
@@ -301,8 +302,8 @@ class Gateway
             'ZipCode' => $c->get('zipCode'),
             'City' => $c->get('city'),
             'Country' => Locale::country($c->get('country')),
-            'Phone' => $c->get('phone') !== null ? preg_replace('/\D+/', '', $c->get('phone')) : null,
-            'CallingCode' => $c->get('callingCode'),
+            'Phone' => $phone,
+            'CallingCode' => $c->get('callingCode') ?: $callingCode,
             'ClientId' => $request->clientId,
         ];
 

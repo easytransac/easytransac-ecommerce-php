@@ -55,10 +55,10 @@ class GatewayTest extends TestCase
         $this->assertSame('https://pay.test/p/1', $result->get('PageUrl'));
         $this->assertStringStartsWith('https://sandbox.easytransac.com/api/payment/page', $calls[0]['url']);
         $this->assertSame([
-            'Address' => '1 rue de la Paix', 'Amount' => '12345', 'CancelUrl' => 'https://shop.test/cancel', 'City' => 'Paris',
+            'Address' => '1 rue de la Paix', 'Amount' => '12345', 'CallingCode' => '33', 'CancelUrl' => 'https://shop.test/cancel', 'City' => 'Paris',
             'ClientIP' => '203.0.113.5', 'Country' => 'FRA', 'Description' => 'Order 42', 'Email' => 'jane@doe.test',
             'Firstname' => 'Jane', 'Language' => 'ENG', 'Lastname' => 'Doe', 'OperationType' => 'payment', 'OrderId' => '42',
-            'Phone' => '33612345678', 'ReturnMethod' => 'POST', 'ReturnUrl' => 'https://shop.test/return',
+            'Phone' => '612345678', 'ReturnMethod' => 'POST', 'ReturnUrl' => 'https://shop.test/return',
             'SaveCard' => 'no', 'SendEmail' => 'no', 'ZipCode' => '75002',
         ], array_map('strval', $this->sent($calls)));
     }
